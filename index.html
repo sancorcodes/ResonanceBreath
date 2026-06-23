@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#06101e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<title>Resonance — breathwork</title>
+<style>
+  :root{
+    --bg:#0a1626; --win:#13294a; --win2:#0c1c33; --line:#1d3a5c;
+    --edgeL:#5a93c8; --edgeD:#05101f;
+    --ink:#dcefff; --ink:#d8ecff; --dim:#7fa6cc; --accent:#7fd0f5; --gold:#f3d27a;
+    --pix:'Press Start 2P', monospace; --read:'VT323', monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:#04080f; color:var(--ink);
+    font-family:var(--read); overflow:hidden; user-select:none; -webkit-user-select:none;
+    display:flex; align-items:center; justify-content:center;
+    padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+    image-rendering:pixelated;
+  }
+  .app{width:100%; max-width:460px; height:100%; max-height:900px; position:relative; background:var(--bg); overflow:hidden;
+       box-shadow:0 0 0 3px var(--edgeD), 0 0 0 6px var(--edgeL), 0 0 0 9px var(--edgeD);}
+  .app::after{content:''; position:absolute; inset:0; pointer-events:none; z-index:9;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0, rgba(0,0,0,.16) 1px, transparent 1px, transparent 3px);}
+  .screen{position:absolute; inset:0; display:flex; flex-direction:column; padding:18px 16px; opacity:1; transition:opacity .4s steps(4);}
+  .screen.hide{opacity:0; pointer-events:none;}
+
+  /* ---- setup ---- */
+  .brand{text-align:center; margin-top:18px;}
+  .brand h1{margin:0; font-family:var(--pix); font-weight:400; font-size:17px; letter-spacing:1px; color:var(--accent); text-shadow:2px 2px 0 var(--edgeD);}
+  .brand p{margin:12px 0 0; font-size:19px; color:var(--gold); letter-spacing:.5px;}
+  .controls{flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px;}
+  .row{background:var(--win); padding:12px 14px; display:flex; align-items:center; justify-content:space-between;
+       box-shadow:0 0 0 2px var(--edgeD), 0 0 0 4px var(--edgeL);}
+  .row .lab{font-family:var(--pix); font-size:10px; color:var(--ink); line-height:1.5;}
+  .row .lab small{display:block; font-family:var(--read); font-size:15px; color:var(--dim); margin-top:5px; letter-spacing:.5px;}
+  .stepper{display:flex; align-items:center; gap:9px;}
+  .stepper button{width:38px; height:38px; border:none; background:var(--win2); color:var(--accent); font-family:var(--pix); font-size:14px; cursor:pointer;
+    box-shadow:inset 3px 3px 0 #2f6aa8, inset -3px -3px 0 var(--edgeD);}
+  .stepper button:active{box-shadow:inset -3px -3px 0 #2f6aa8, inset 3px 3px 0 var(--edgeD); transform:translateY(1px);}
+  .stepper .val{min-width:58px; text-align:center;}
+  .stepper .val b{font-family:var(--read); font-size:30px; font-weight:400; color:#eaf6ff; line-height:1;}
+  .stepper .val span{font-family:var(--pix); font-size:7px; color:var(--dim); display:block; margin-top:4px; letter-spacing:.5px;}
+  .presets{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:2px;}
+  .chip{font-family:var(--pix); font-size:8px; color:var(--dim); background:var(--win2); border:none; padding:9px 11px; cursor:pointer;
+    box-shadow:0 0 0 2px var(--edgeD), 0 0 0 3px #335a86;}
+  .chip:active{color:var(--accent);}
+  .summary{text-align:center; color:var(--accent); font-size:18px; min-height:20px; letter-spacing:.5px;}
+  .start{margin-top:6px; height:62px; border:none; background:#1d5fa5; color:#eaf6ff; font-family:var(--pix); font-size:14px; letter-spacing:2px; cursor:pointer;
+    box-shadow:inset 4px 4px 0 #4f9fe0, inset -4px -4px 0 #0a3360, 0 0 0 3px var(--edgeD);}
+  .start:active{box-shadow:inset -4px -4px 0 #4f9fe0, inset 4px 4px 0 #0a3360, 0 0 0 3px var(--edgeD); transform:translateY(2px);}
+
+  /* ---- session ---- */
+  #sessionScreen{align-items:center; justify-content:space-between;}
+  .topbar{width:100%; display:flex; justify-content:space-between; align-items:center; color:var(--gold); font-family:var(--pix); font-size:9px; letter-spacing:1px; padding:2px 2px;}
+  .stage{flex:1; width:100%; display:flex; align-items:center; justify-content:center; position:relative; min-height:0;}
+  #mandala{width:min(80vw,350px); height:min(80vw,350px); image-rendering:pixelated;
+    box-shadow:0 0 0 3px var(--edgeD), 0 0 0 6px var(--edgeL), 0 0 40px rgba(60,140,220,.35);}
+  .phase{position:absolute; left:0; right:0; bottom:6px; text-align:center; pointer-events:none;}
+  .phase .ptxt{font-family:var(--pix); font-size:16px; letter-spacing:2px; color:#eaf6ff; text-shadow:2px 2px 0 #04101f, 0 0 12px rgba(0,0,0,.8);}
+  .phase .pcount{font-family:var(--read); font-size:20px; color:var(--accent); margin-top:6px; letter-spacing:1px;}
+  .breathbar{width:min(80vw,350px); height:10px; background:var(--win2); margin-top:8px; box-shadow:0 0 0 2px var(--edgeD), 0 0 0 3px #335a86;}
+  .breathbar i{display:block; height:100%; width:0; background:repeating-linear-gradient(90deg,#7fd0f5 0,#7fd0f5 4px,#3f93d6 4px,#3f93d6 8px);}
+  .ctrls{width:100%; display:flex; gap:12px; margin-top:10px;}
+  .ctrls button{flex:1; height:54px; border:none; background:var(--win); color:var(--ink); font-family:var(--pix); font-size:11px; letter-spacing:1px; cursor:pointer;
+    box-shadow:inset 3px 3px 0 #2f6aa8, inset -3px -3px 0 var(--edgeD);}
+  .ctrls button:active{box-shadow:inset -3px -3px 0 #2f6aa8, inset 3px 3px 0 var(--edgeD); transform:translateY(1px);}
+  .ctrls .stop{color:var(--dim);}
+
+  /* ---- done ---- */
+  #doneScreen{align-items:center; justify-content:center; gap:18px; text-align:center; padding:26px;}
+  #doneScreen h2{font-family:var(--pix); font-weight:400; font-size:16px; letter-spacing:2px; margin:0; color:var(--gold); text-shadow:2px 2px 0 var(--edgeD);}
+  #doneScreen p{color:var(--accent); margin:0; font-size:19px; letter-spacing:.5px;}
+  #doneScreen button{margin-top:6px; height:54px; padding:0 30px; border:none; background:var(--win); color:var(--ink); font-family:var(--pix); font-size:11px; letter-spacing:1px; cursor:pointer;
+    box-shadow:inset 3px 3px 0 #2f6aa8, inset -3px -3px 0 var(--edgeD);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SETUP -->
+  <section class="screen" id="setupScreen">
+    <div class="brand">
+      <h1>RESONANCE</h1>
+      <p>&#9670; breathe with the bowls &#9670;</p>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <div class="lab">INHALE<small>high bowl tone</small></div>
+        <div class="stepper">
+          <button data-k="inhale" data-d="-1" aria-label="less inhale">&minus;</button>
+          <div class="val"><b id="inhaleV">4</b><span>SEC</span></div>
+          <button data-k="inhale" data-d="1" aria-label="more inhale">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">EXHALE<small>low bowl tone</small></div>
+        <div class="stepper">
+          <button data-k="exhale" data-d="-1" aria-label="less exhale">&minus;</button>
+          <div class="val"><b id="exhaleV">6</b><span>SEC</span></div>
+          <button data-k="exhale" data-d="1" aria-label="more exhale">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab">SESSION<small>total length</small></div>
+        <div class="stepper">
+          <button data-k="total" data-d="-1" aria-label="shorter session">&minus;</button>
+          <div class="val"><b id="totalV">10</b><span>MIN</span></div>
+          <button data-k="total" data-d="1" aria-label="longer session">+</button>
+        </div>
+      </div>
+      <div class="presets">
+        <button class="chip" data-p="4,6">4&middot;6</button>
+        <button class="chip" data-p="5,5">5&middot;5</button>
+        <button class="chip" data-p="6,6">6&middot;6</button>
+        <button class="chip" data-p="4,8">4&middot;8</button>
+      </div>
+      <div class="summary" id="summary"></div>
+    </div>
+    <button class="start" id="startBtn">&#9658; START</button>
+  </section>
+
+  <!-- SESSION -->
+  <section class="screen hide" id="sessionScreen">
+    <div class="topbar"><span id="breathLabel">BREATH 1</span><span id="timeLabel">10:00</span></div>
+    <div class="stage">
+      <canvas id="mandala" width="360" height="360"></canvas>
+      <div class="phase"><div class="ptxt" id="phaseTxt">INHALE</div><div class="pcount" id="phaseCount"></div></div>
+    </div>
+    <div class="breathbar"><i id="breathFill"></i></div>
+    <div class="ctrls">
+      <button id="pauseBtn">PAUSE</button>
+      <button class="stop" id="stopBtn">END</button>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section class="screen hide" id="doneScreen">
+    <h2>&#9733; COMPLETE &#9733;</h2>
+    <p id="doneSummary">You breathed well.</p>
+    <button id="doneBtn">CONTINUE</button>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------------- settings ---------------- */
+  var S = { inhale:4, exhale:6, total:10 };
+  try{ var saved=JSON.parse(localStorage.getItem('resonance')||'null'); if(saved){ S.inhale=saved.inhale||4; S.exhale=saved.exhale||6; S.total=saved.total||10; } }catch(e){}
+  var LIM = { inhale:[1,20,1], exhale:[1,20,1], total:[1,60,1] };
+
+  var $ = function(id){ return document.getElementById(id); };
+  function clamp(k,v){ var l=LIM[k]; return Math.max(l[0], Math.min(l[1], v)); }
+  function renderSetup(){
+    $('inhaleV').textContent=S.inhale; $('exhaleV').textContent=S.exhale; $('totalV').textContent=S.total;
+    var cyc=S.inhale+S.exhale; var n=Math.max(1, Math.round(S.total*60/cyc));
+    $('summary').textContent = n+' breaths  '+S.inhale+'s in / '+S.exhale+'s out';
+  }
+  function save(){ try{ localStorage.setItem('resonance', JSON.stringify(S)); }catch(e){} }
+
+  document.querySelectorAll('.stepper button').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k=b.getAttribute('data-k'), d=parseInt(b.getAttribute('data-d'),10);
+      S[k]=clamp(k, S[k]+d*LIM[k][2]); renderSetup(); save();
+    });
+  });
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      var p=c.getAttribute('data-p').split(','); S.inhale=+p[0]; S.exhale=+p[1]; renderSetup(); save();
+    });
+  });
+  renderSetup();
+
+  /* ---------------- audio: singing-bowl synthesis ---------------- */
+  var actx=null, master, dryGain, revGain, reverb;
+  var INHALE_FREQ=512, EXHALE_FREQ=256;   // octave apart, harmonious
+  function initAudio(){
+    if(actx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.85;
+    reverb = actx.createConvolver(); reverb.buffer = makeImpulse(3.4, 2.6);
+    revGain = actx.createGain(); revGain.gain.value = 0.34;
+    dryGain = actx.createGain(); dryGain.gain.value = 0.9;
+    master.connect(dryGain); dryGain.connect(actx.destination);
+    master.connect(reverb); reverb.connect(revGain); revGain.connect(actx.destination);
+  }
+  function makeImpulse(dur, decay){
+    var rate=actx.sampleRate, len=Math.floor(rate*dur), buf=actx.createBuffer(2,len,rate);
+    for(var ch=0;ch<2;ch++){ var d=buf.getChannelData(ch);
+      for(var i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len, decay); } }
+    return buf;
+  }
+  var PARTIALS = [[1,1.0,6.5],[2.0,0.5,4.6],[2.76,0.34,3.6],[3.94,0.22,2.7],[5.42,0.14,1.9]];
+  function bowlStrike(freq, when){
+    if(!actx) return;
+    var lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=freq*6+1400; lp.Q.value=0.3;
+    lp.connect(master);
+    for(var p=0;p<PARTIALS.length;p++){
+      var ratio=PARTIALS[p][0], g=PARTIALS[p][1], decay=PARTIALS[p][2];
+      for(var k=0;k<2;k++){
+        var o=actx.createOscillator(); o.type='sine';
+        o.frequency.value=freq*ratio; o.detune.value = k? 6 : -6;
+        var env=actx.createGain();
+        var peak=g*0.42;
+        env.gain.setValueAtTime(0.00001, when);
+        env.gain.linearRampToValueAtTime(peak, when+0.014);
+        env.gain.exponentialRampToValueAtTime(0.0001, when+decay);
+        o.connect(env); env.connect(lp);
+        o.start(when); o.stop(when+decay+0.1);
+      }
+    }
+  }
+
+  /* ---------------- session engine ---------------- */
+  var sched=null, raf=null, wl=null;
+  var t0=0, nextTime=0, nextPhase='inhale', sessionEnd=0, cycle=0, totalBreaths=0;
+  var phaseLog=[], running=false, paused=false;
+
+  function showScreen(which){
+    ['setupScreen','sessionScreen','doneScreen'].forEach(function(id){
+      $(id).classList.toggle('hide', id!==which);
+    });
+  }
+  function startSession(){
+    initAudio();
+    if(actx.state==='suspended') actx.resume();
+    cycle = S.inhale + S.exhale;
+    totalBreaths = Math.max(1, Math.round(S.total*60/cycle));
+    t0 = actx.currentTime + 0.45;
+    nextTime = t0; nextPhase='inhale'; sessionEnd = t0 + totalBreaths*cycle;
+    phaseLog=[]; running=true; paused=false;
+    $('pauseBtn').textContent='PAUSE';
+    showScreen('sessionScreen');
+    sched = setInterval(scheduler, 25);
+    if(!raf) raf = requestAnimationFrame(draw);
+    requestWake();
+  }
+  function scheduler(){
+    if(!running || paused) return;
+    var look = actx.currentTime + 0.25;
+    while(nextTime < look && nextTime < sessionEnd - 1e-4){
+      var dur = (nextPhase==='inhale')? S.inhale : S.exhale;
+      bowlStrike(nextPhase==='inhale'? INHALE_FREQ : EXHALE_FREQ, nextTime);
+      phaseLog.push({phase:nextPhase, start:nextTime, end:nextTime+dur});
+      nextTime += dur;
+      nextPhase = (nextPhase==='inhale')? 'exhale' : 'inhale';
+    }
+    if(phaseLog.length>30) phaseLog.splice(0, phaseLog.length-30);
+    if(actx.currentTime >= sessionEnd){ endSession(true); }
+  }
+  function currentPhase(now){
+    for(var i=phaseLog.length-1;i>=0;i--){
+      var p=phaseLog[i];
+      if(now>=p.start && now<p.end) return {phase:p.phase, prog:(now-p.start)/(p.end-p.start)};
+    }
+    return null;
+  }
+  function pauseToggle(){
+    if(!running) return;
+    if(!paused){
+      paused=true; clearInterval(sched); sched=null;
+      if(actx) actx.suspend();
+      $('pauseBtn').textContent='RESUME'; releaseWake();
+    } else {
+      paused=false;
+      if(actx) actx.resume();
+      sched=setInterval(scheduler,25);
+      $('pauseBtn').textContent='PAUSE'; requestWake();
+    }
+  }
+  function endSession(complete){
+    running=false; paused=false;
+    clearInterval(sched); sched=null;
+    releaseWake();
+    if(complete){
+      $('doneSummary').textContent = totalBreaths+' breaths · '+formatTime(totalBreaths*cycle);
+      showScreen('doneScreen');
+    } else { showScreen('setupScreen'); }
+  }
+  function formatTime(sec){
+    sec=Math.max(0,Math.round(sec));
+    var m=Math.floor(sec/60), s=sec%60;
+    return m+':'+(s<10?'0':'')+s;
+  }
+
+  /* ---------------- kaleidoscope pixel mandala ---------------- */
+  var cv=$('mandala'), c2=cv.getContext('2d');
+  var R=72;                                  // low-res grid -> chunky GB pixels
+  var off=document.createElement('canvas'); off.width=R; off.height=R;
+  var octx=off.getContext('2d');
+  var imgData=octx.createImageData(R,R);
+  var BG=[8,16,30];
+  var stars=[]; (function(){ var seed=987654; function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+    for(var i=0;i<40;i++){ stars.push({x:Math.floor(rnd()*R), y:Math.floor(rnd()*R), ph:rnd()*6.28, sp:0.6+rnd()*1.6}); } })();
+
+  function hsl2rgb(h,s,l){
+    h=((h%360)+360)%360; s/=100; l/=100;
+    var c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2, r,g,b;
+    if(h<60){r=c;g=x;b=0;} else if(h<120){r=x;g=c;b=0;}
+    else if(h<180){r=0;g=c;b=x;} else if(h<240){r=0;g=x;b=c;}
+    else if(h<300){r=x;g=0;b=c;} else {r=c;g=0;b=x;}
+    return [(r+m)*255,(g+m)*255,(b+m)*255];
+  }
+  function smoothstep(a,b,x){ if(x<=a) return 0; if(x>=b) return 1; var t=(x-a)/(b-a); return t*t*(3-2*t); }
+  function ease(x){ return 0.5 - 0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x))); }
+
+  function draw(ts){
+    raf=requestAnimationFrame(draw);
+    var now = actx? actx.currentTime : (ts/1000);
+    var amp=0, phaseName='INHALE';
+    if(running){
+      var cp=currentPhase(now);
+      if(cp){
+        if(cp.phase==='inhale'){ amp=ease(cp.prog); phaseName='INHALE'; }
+        else { amp=ease(1-cp.prog); phaseName='EXHALE'; }
+      } else if(now<t0){ amp=0; phaseName='SETTLE IN'; }
+      $('timeLabel').textContent=formatTime(Math.max(0, sessionEnd-now));
+      var bn=Math.min(totalBreaths, Math.max(1, Math.floor((now-t0)/cycle)+1));
+      $('breathLabel').textContent='BREATH '+bn;
+      $('phaseTxt').textContent=phaseName;
+      $('phaseCount').textContent = cp? Math.ceil((1-cp.prog)*((cp.phase==='inhale')?S.inhale:S.exhale)) + 's' : '';
+      $('breathFill').style.width = (amp*100).toFixed(1)+'%';
+    } else {
+      amp = 0.5 - 0.5*Math.cos(now*0.5);
+    }
+    renderMandala(now, amp);
+  }
+
+  function renderMandala(time, amp){
+    var scale = 0.5 + amp*0.5;                 // disk grows on inhale
+    var rot = time*0.25;
+    var swirl = 1.1*Math.sin(time*0.07);       // slow churning swirl
+    var seg = 12, segA = Math.PI*2/seg;         // kaleidoscope wedges
+    var pulse = time*1.15 + amp*2.2;
+    var cx=(R-1)/2, cy=(R-1)/2, boundary=(R*0.5)*scale;
+    var data=imgData.data, idx=0;
+    for(var y=0;y<R;y++){
+      for(var x=0;x<R;x++, idx+=4){
+        var dx=x-cx, dy=y-cy, r=Math.sqrt(dx*dx+dy*dy);
+        var R8=BG[0], G8=BG[1], B8=BG[2];
+        if(r<=boundary){
+          var ang=Math.atan2(dy,dx)+rot;
+          var a=ang % segA; if(a<0) a+=segA; a=Math.abs(a-segA/2);   // mirror fold -> kaleidoscope
+          var rr=r/scale;
+          a += swirl*Math.sin(rr*0.18);                              // swirl with radius
+          var v1=Math.sin(rr*0.85 - pulse);
+          var v2=Math.sin(a*7 + rr*0.25 + time*0.9);
+          var v3=Math.cos(a*4 - rr*0.55 + time*0.6);
+          var v=v1*0.45 + v2*0.33 + v3*0.22;                         // interference -1..1
+          var vv=(v+1)/2; if(vv<0)vv=0; if(vv>1)vv=1;
+          var q=Math.round(vv*6)/6;                                  // pixel banding
+          var hue=212 + 62*Math.sin(q*5.0 + time*0.5 + rr*0.06);     // blue-centred psychedelic sweep
+          var col=hsl2rgb(hue, 80, 12 + q*74);
+          var edge=1 - smoothstep(boundary*0.84, boundary, r);
+          var core=smoothstep(boundary*0.14, 0, r)*0.7;
+          R8=col[0]*edge + BG[0]*(1-edge) + core*150;
+          G8=col[1]*edge + BG[1]*(1-edge) + core*180;
+          B8=col[2]*edge + BG[2]*(1-edge) + core*210;
+        }
+        data[idx]=R8; data[idx+1]=G8; data[idx+2]=B8; data[idx+3]=255;
+      }
+    }
+    for(var i=0;i<stars.length;i++){ var st=stars[i];
+      var d2x=st.x-cx, d2y=st.y-cy; if(Math.sqrt(d2x*d2x+d2y*d2y)<=boundary+1) continue;
+      var tw=0.5+0.5*Math.sin(time*st.sp+st.ph); if(tw<0.5) continue;
+      var o=(st.y*R+st.x)*4, bv=130*tw;
+      data[o]=Math.min(255,BG[0]+bv*0.6); data[o+1]=Math.min(255,BG[1]+bv*0.9); data[o+2]=Math.min(255,BG[2]+bv);
+    }
+    octx.putImageData(imgData,0,0);
+    c2.imageSmoothingEnabled=false;
+    c2.clearRect(0,0,cv.width,cv.height);
+    c2.drawImage(off,0,0,R,R, 0,0,cv.width,cv.height);
+  }
+
+  /* ---------------- wake lock ---------------- */
+  function requestWake(){ try{ if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(function(s){ wl=s; }).catch(function(){}); } }catch(e){} }
+  function releaseWake(){ try{ if(wl){ wl.release(); wl=null; } }catch(e){} }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && running && !paused) requestWake(); });
+
+  /* ---------------- wiring ---------------- */
+  $('startBtn').addEventListener('click', startSession);
+  $('pauseBtn').addEventListener('click', pauseToggle);
+  $('stopBtn').addEventListener('click', function(){ endSession(false); });
+  $('doneBtn').addEventListener('click', function(){ showScreen('setupScreen'); });
+  raf = requestAnimationFrame(draw);
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} }
+})();
+</script>
+</body>
+</html>
